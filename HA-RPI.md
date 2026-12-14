@@ -133,6 +133,7 @@ Odpověď, která opravdu spustila HA:
 | API klíč | `api_encryption_key_tbeam11` v secrets |
 | LED | GPIO4, aktivní v nule |
 | PMU I2C 0x34 | na téhle desce NACK; LoRa SX127x se přesto inicializuje |
+| LoRa CRC | **`crc_enable: false`** — Arduino-LoRa defaultně CRC nezapíná; s `true` ESPHome pakety tiše zahazuje (CRC error) |
 | Flash | `esptool --port COM7` — USB auto-reset **funguje** (na T-Beamu s OLED na COM4 nefungoval, tam RST ručně) |
 | Dashboard kopie | `C:\esphome\config\` držet v synchronu s gitem |
 
