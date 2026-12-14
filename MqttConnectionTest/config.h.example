@@ -1,0 +1,10 @@
+﻿#ifndef CONFIG_H
+#define CONFIG_H
+#define WIFI_SSID_HOME     "dlink-07BC"
+#define WIFI_PASS_HOME     "..."
+#define WIFI_SSID_AWAY     "Suez1"
+#define WIFI_PASS_AWAY     "..."
+#define MQTT_PORT          1883
+#define MQTT_USER          "beehive"
+#define MQTT_PASS          "..."
+#endif

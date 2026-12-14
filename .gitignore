@@ -1,0 +1,35 @@
+# Arduino build output
+build/
+*.elf
+*.map
+*.bin
+*.hex
+# OTA biny pro GitHub Pages (vyjimka z *.bin)
+!docs/ota/**/firmware.ota.bin
+!docs/ota/**/firmware.md5
+
+# Arduino IDE cache
+.arduino15/
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Editor
+.vscode/
+*.swp
+**/__pycache__/
+*.pyc
+*.log
+
+# ESPHome (hesla, webhook, build)
+esphome/secrets.yaml
+esphome/.esphome/
+esphome/ota/dist/
+
+# Arduino / legacy — hesla a cloudhook URL
+LoraReceiver-HomeAssistant/config.h
+MqttConnectionTest/config.h
+LoraReciever05-oldBlynk/**/config.h
+**/secrets.yaml
+**/.env

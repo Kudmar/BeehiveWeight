@@ -1,0 +1,8 @@
+﻿// Zkopirovat jako config.h (mimo git).
+#pragma once
+#define WIFI_SSID_HOME     "dlink-07BC"
+#define WIFI_PASS_HOME     "..."
+#define WIFI_SSID_AWAY     "Suez1"
+#define WIFI_PASS_AWAY     "..."
+#define WEBHOOK_URL        "https://hooks.nabu.casa/..."
+#define WEBHOOK_SECRET     "..."

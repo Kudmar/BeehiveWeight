@@ -1,0 +1,101 @@
+# Přijmout LoRa data do helperů. Váha se počítá v packages/beehive_ul1.yaml.
+# Webhook ID v existující automatizaci BeehiveWebhook neměňte.
+# Podmínka níže musí mít stejné heslo jako WEBHOOK_SECRET v config.h.
+
+input_number:
+  ul1_adc0:
+    name: Ul 1 ADC 0
+    min: -100000
+    max: 100000
+    step: 0.01
+    mode: box
+  ul1_adc1:
+    name: Ul 1 ADC 1
+    min: -100000
+    max: 100000
+    step: 0.01
+    mode: box
+  ul1_temp0:
+    name: Ul 1 teplota 0
+    min: -40
+    max: 80
+    step: 0.1
+    unit_of_measurement: "°C"
+    mode: box
+  ul1_temp1:
+    name: Ul 1 teplota 1
+    min: -40
+    max: 80
+    step: 0.1
+    unit_of_measurement: "°C"
+    mode: box
+  ul1_voltage:
+    name: Ul 1 napeti
+    min: 0
+    max: 5
+    step: 0.01
+    unit_of_measurement: V
+    mode: box
+  ul1_rssi:
+    name: Ul 1 RSSI
+    min: -150
+    max: 0
+    step: 1
+    unit_of_measurement: dBm
+    mode: box
+  ul1_snr:
+    name: Ul 1 SNR
+    min: -20
+    max: 20
+    step: 1
+    unit_of_measurement: dB
+    mode: box
+
+automation:
+  - alias: Beehive webhook
+    trigger:
+      - platform: webhook
+        webhook_id: beehive_lora
+        allowed_methods:
+          - POST
+        local_only: false
+    action:
+      - condition: template
+        value_template: "{{ trigger.json.secret == 'CejkaBeeHive' }}"
+      - condition: template
+        value_template: "{{ trigger.json.guid | string == '1' }}"
+      - service: input_number.set_value
+        target:
+          entity_id: input_number.ul1_adc0
+        data:
+          value: "{{ trigger.json.adc0 | float }}"
+      - service: input_number.set_value
+        target:
+          entity_id: input_number.ul1_adc1
+        data:
+          value: "{{ trigger.json.adc1 | float }}"
+      - service: input_number.set_value
+        target:
+          entity_id: input_number.ul1_temp0
+        data:
+          value: "{{ trigger.json.temp0 | float }}"
+      - service: input_number.set_value
+        target:
+          entity_id: input_number.ul1_temp1
+        data:
+          value: "{{ trigger.json.temp1 | float }}"
+      - service: input_number.set_value
+        target:
+          entity_id: input_number.ul1_voltage
+        data:
+          value: "{{ trigger.json.voltage | float }}"
+      - service: input_number.set_value
+        target:
+          entity_id: input_number.ul1_rssi
+        data:
+          value: "{{ trigger.json.rssi | float }}"
+      - service: input_number.set_value
+        target:
+          entity_id: input_number.ul1_snr
+        data:
+          value: "{{ trigger.json.snr | float }}"
