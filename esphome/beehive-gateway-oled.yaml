@@ -171,12 +171,15 @@ sx127x:
   spreading_factor: 7
   coding_rate: CR_4_5
   sync_value: [0x12]
-  crc_enable: true
+  # Arduino-LoRa defaultne CRC nevypina ani nezapina enableCrc → CRC off.
+  crc_enable: false
   preamble_size: 8
   rx_start: true
   on_packet:
     then:
       - lambda: |-
+          ESP_LOGI("lora", "RX %u B rssi=%.0f snr=%.1f: %s", (unsigned) x.size(), rssi, snr,
+                   std::string(reinterpret_cast<const char *>(x.data()), x.size()).c_str());
           LoraPayload payload;
           if (!parse_lora_message(x.data(), x.size(), payload)) {
             ESP_LOGW("lora", "zprava mimo format (%u B)", (unsigned) x.size());

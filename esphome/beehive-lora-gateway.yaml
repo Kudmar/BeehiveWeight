@@ -14,7 +14,7 @@ esphome:
   # Verzi zvedni pred kazdym publish OTA (musi sedet s manifest.json).
   project:
     name: beehiveweight.tbeam11-gateway
-    version: "1.0.0"
+    version: "1.0.1"
   includes:
     - include/lora_message.h
   on_boot:
@@ -139,8 +139,8 @@ spi:
     mosi_pin: GPIO27
     miso_pin: GPIO19
 
-# Stejne vychozi hodnoty jako Arduino LoRa.begin(868E6):
-# SF7, BW 125 kHz, CR 4/5, sync 0x12, CRC, preamble 8.
+# Arduino LoRa.begin(868E6): SF7, BW 125 kHz, CR 4/5, sync 0x12, preamble 8.
+# CRC u Arduino-LoRa je defaultne VYPNUTE (enableCrc se nevola) — crc_enable: false.
 sx127x:
   spi_id: lora_spi
   cs_pin: GPIO18
@@ -154,12 +154,14 @@ sx127x:
   spreading_factor: 7
   coding_rate: CR_4_5
   sync_value: [0x12]
-  crc_enable: true
+  crc_enable: false
   preamble_size: 8
   rx_start: true
   on_packet:
     then:
       - lambda: |-
+          ESP_LOGI("lora", "RX %u B rssi=%.0f snr=%.1f: %s", (unsigned) x.size(), rssi, snr,
+                   std::string(reinterpret_cast<const char *>(x.data()), x.size()).c_str());
           LoraPayload payload;
           if (!parse_lora_message(x.data(), x.size(), payload)) {
             ESP_LOGW("lora", "zprava mimo format (%u B)", (unsigned) x.size());
