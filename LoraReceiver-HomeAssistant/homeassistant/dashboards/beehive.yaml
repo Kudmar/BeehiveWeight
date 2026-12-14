@@ -1,0 +1,100 @@
+# Živý dashboard BeeHive: záložky GRAF (tlačítka + grafy) a SETUP (hodnoty + kalibrace).
+
+title: BeeHive
+views:
+  - title: GRAF
+    path: graf
+    icon: mdi:chart-line
+    type: sections
+    sections:
+      - type: grid
+        cards:
+          - type: grid
+            columns: 5
+            square: false
+            cards:
+              - type: button
+                name: Den
+                icon: mdi:clock-outline
+                tap_action:
+                  action: call-service
+                  service: input_select.select_option
+                  service_data:
+                    entity_id: input_select.ul1_graf_obdobi
+                    option: Den
+              - type: button
+                name: Týden
+                icon: mdi:clock-outline
+                tap_action:
+                  action: call-service
+                  service: input_select.select_option
+                  service_data:
+                    entity_id: input_select.ul1_graf_obdobi
+                    option: Týden
+              - type: button
+                name: Měsíc
+                icon: mdi:clock-outline
+                tap_action:
+                  action: call-service
+                  service: input_select.select_option
+                  service_data:
+                    entity_id: input_select.ul1_graf_obdobi
+                    option: Měsíc
+              - type: button
+                name: 3 měsíce
+                icon: mdi:clock-outline
+                tap_action:
+                  action: call-service
+                  service: input_select.select_option
+                  service_data:
+                    entity_id: input_select.ul1_graf_obdobi
+                    option: 3 měsíce
+              - type: button
+                name: Rok
+                icon: mdi:clock-outline
+                tap_action:
+                  action: call-service
+                  service: input_select.select_option
+                  service_data:
+                    entity_id: input_select.ul1_graf_obdobi
+                    option: Rok
+          - type: conditional
+            conditions:
+              - entity: input_select.ul1_graf_obdobi
+                state: Den
+            card:
+              type: history-graph
+              title: Hmotnost, napětí, teplota 0 — Den
+              hours_to_show: 24
+              entities:
+                - entity: input_number.ul1_vaha
+                  name: Hmotnost
+                - entity: input_number.ul1_voltage
+                  name: Napětí
+                - entity: input_number.ul1_temp0
+                  name: Teplota 0
+
+  - title: SETUP
+    path: setup
+    icon: mdi:cog
+    type: sections
+    sections:
+      - type: grid
+        cards:
+          - type: entities
+            title: Úl 1 teď
+            entities:
+              - input_number.ul1_vaha
+              - input_number.ul1_vaha0
+              - input_number.ul1_vaha1
+              - input_number.ul1_voltage
+              - input_number.ul1_temp0
+              - input_number.ul1_adc0
+              - input_number.ul1_adc1
+          - type: entities
+            title: Kalibrace
+            entities:
+              - input_number.ul1_offset0
+              - input_number.ul1_offset1
+              - input_number.ul1_cal0
+              - input_number.ul1_cal1

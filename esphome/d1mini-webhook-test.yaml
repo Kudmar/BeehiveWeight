@@ -1,0 +1,267 @@
+# ESP8266 Wemos D1 mini — test Nabu Casa webhook z externi site.
+# Site: jen MyIphone (hotspot) a Suez1. Domaci dlink-07BC NENI ve vyberu.
+# Po kazdem resetu: WiFi -> jeden POST guid 1 se stejnym JSON jako gateway.
+#
+#   python -m esphome run esphome/d1mini-webhook-test.yaml --device COM5
+
+substitutions:
+  webhook_secret: !secret webhook_secret
+
+esphome:
+  name: d1mini-webhook-test
+  friendly_name: D1mini Webhook Test
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            id(last_tx_sensor).publish_state("--:--:--");
+        - script.execute: blink_wifi_connecting
+
+esp8266:
+  board: d1_mini
+
+logger:
+  baud_rate: 115200
+  level: DEBUG
+
+api:
+  reboot_timeout: 0s
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+# Wemos D1 mini: vestavena LED na GPIO2 (D4), aktivni v nule.
+output:
+  - platform: gpio
+    id: board_led
+    pin:
+      number: GPIO2
+      inverted: true
+
+wifi:
+  id: wifi_id
+  power_save_mode: NONE
+  # ESP8266 nema wifi.dns1 — DNS bere z DHCP hotspotu.
+  networks:
+    - ssid: !secret wifi_ssid_hotspot
+      password: !secret wifi_password_hotspot
+      priority: 10
+    - ssid: !secret wifi_ssid_away
+      password: !secret wifi_password_away
+      priority: 5
+  on_connect:
+    - then:
+        - script.stop: blink_wifi_connecting
+        - script.execute: blink_wifi_ok
+        - if:
+            condition:
+              lambda: 'return !id(boot_webhook_done);'
+            then:
+              - lambda: 'id(boot_webhook_done) = true;'
+              - delay: 3s
+              - lambda: |-
+                  ESP_LOGI("wifi", "SSID %s", id(wifi_id).wifi_ssid().c_str());
+                  uint32_t t = millis();
+                  float adc0 = 1.0f + (float) (t % 100U);
+                  float adc1 = 1.0f + (float) ((t / 3U) % 100U);
+                  float temp0 = 10.0f + (float) (t % 200U) / 10.0f;
+                  float temp1 = 10.0f + (float) ((t / 7U) % 200U) / 10.0f;
+                  float voltage = 3.0f + (float) ((t / 11U) % 21U) / 10.0f;
+                  float rssi = -30.0f - (float) ((t / 13U) % 71U);
+                  float snr = -5.0f + (float) ((t / 17U) % 21U);
+                  ESP_LOGI("webhook",
+                           "Startovni webhook ADC0 %.1f ADC1 %.1f T0 %.1f T1 %.1f V %.1f RSSI %.0f SNR %.0f",
+                           adc0, adc1, temp0, temp1, voltage, rssi, snr);
+                  id(post_reading)->execute("1", adc0, adc1, temp0, temp1, voltage, rssi, snr);
+  on_disconnect:
+    - then:
+        - script.stop: blink_wifi_ok
+        - script.stop: blink_webhook_ok
+        - script.stop: blink_webhook_fail
+        - script.execute: blink_wifi_connecting
+
+time:
+  - platform: sntp
+    id: sntp_time
+    timezone: Europe/Prague
+    servers:
+      - 0.pool.ntp.org
+      - time.google.com
+      - time.cloudflare.com
+    on_time_sync:
+      then:
+        - lambda: |-
+            if (id(last_tx_sensor).state.rfind("??", 0) == 0) {
+              auto now = id(sntp_time).now();
+              if (now.is_valid())
+                id(last_tx_sensor).publish_state(now.strftime("%H:%M:%S"));
+            }
+
+http_request:
+  id: http_wh
+  timeout: 30s
+  verify_ssl: false
+
+globals:
+  - id: webhook_ok
+    type: bool
+    restore_value: false
+    initial_value: "false"
+  - id: webhook_code
+    type: int
+    restore_value: false
+    initial_value: "-1"
+  - id: boot_webhook_done
+    type: bool
+    restore_value: false
+    initial_value: "false"
+
+script:
+  # Pomale blikani behem hledani WiFi.
+  - id: blink_wifi_connecting
+    mode: restart
+    then:
+      - while:
+          condition:
+            lambda: 'return true;'
+          then:
+            - output.turn_on: board_led
+            - delay: 400ms
+            - output.turn_off: board_led
+            - delay: 400ms
+
+  # 4x rychle = WiFi OK, pak LED sviti.
+  - id: blink_wifi_ok
+    mode: restart
+    then:
+      - logger.log: "WiFi OK, blikam LED"
+      - repeat:
+          count: 4
+          then:
+            - output.turn_on: board_led
+            - delay: 120ms
+            - output.turn_off: board_led
+            - delay: 120ms
+      - output.turn_on: board_led
+
+  # 2x kratce = webhook OK.
+  - id: blink_webhook_ok
+    mode: restart
+    then:
+      - repeat:
+          count: 2
+          then:
+            - output.turn_off: board_led
+            - delay: 80ms
+            - output.turn_on: board_led
+            - delay: 80ms
+
+  # Rychle blikani = webhook fail.
+  - id: blink_webhook_fail
+    mode: restart
+    then:
+      - repeat:
+          count: 10
+          then:
+            - output.turn_on: board_led
+            - delay: 50ms
+            - output.turn_off: board_led
+            - delay: 50ms
+      - output.turn_on: board_led
+
+  - id: post_reading
+    mode: queued
+    max_runs: 4
+    parameters:
+      hive_guid: string
+      hive_adc0: float
+      hive_adc1: float
+      hive_temp0: float
+      hive_temp1: float
+      hive_voltage: float
+      hive_rssi: float
+      hive_snr: float
+    then:
+      - lambda: |-
+          id(webhook_ok) = false;
+          id(webhook_code) = -1;
+      - repeat:
+          count: 3
+          then:
+            - if:
+                condition:
+                  lambda: 'return !id(webhook_ok);'
+                then:
+                  - http_request.post:
+                      url: !secret webhook_url
+                      request_headers:
+                        Content-Type: application/json
+                      json: |-
+                        root["secret"] = "${webhook_secret}";
+                        root["guid"] = hive_guid.c_str();
+                        root["adc0"] = hive_adc0;
+                        root["adc1"] = hive_adc1;
+                        root["temp0"] = hive_temp0;
+                        root["temp1"] = hive_temp1;
+                        root["voltage"] = hive_voltage;
+                        root["rssi"] = (int) hive_rssi;
+                        root["snr"] = (int) hive_snr;
+                      on_response:
+                        then:
+                          - lambda: |-
+                              ESP_LOGI("webhook", "HTTP %d guid %s", response->status_code, hive_guid.c_str());
+                              id(webhook_code) = response->status_code;
+                              if (response->status_code >= 200 && response->status_code < 300)
+                                id(webhook_ok) = true;
+                      on_error:
+                        then:
+                          - lambda: 'id(webhook_code) = 0;'
+                          - logger.log:
+                              level: WARN
+                              format: "Webhook bez odpovedi, guid %s"
+                              args: ['hive_guid.c_str()']
+                  - if:
+                      condition:
+                        lambda: 'return !id(webhook_ok);'
+                      then:
+                        - delay: 3s
+      - if:
+          condition:
+            lambda: 'return id(webhook_ok);'
+          then:
+            - lambda: |-
+                auto now = id(sntp_time).now();
+                if (now.is_valid())
+                  id(last_tx_sensor).publish_state(now.strftime("%H:%M:%S"));
+                else
+                  id(last_tx_sensor).publish_state("??:??:??");
+            - script.execute: blink_webhook_ok
+          else:
+            - lambda: |-
+                if (id(webhook_code) > 0)
+                  id(last_tx_sensor).publish_state(std::string("E") + std::to_string(id(webhook_code)));
+                else
+                  id(last_tx_sensor).publish_state("ERR");
+            - script.execute: blink_webhook_fail
+            - logger.log:
+                level: ERROR
+                format: "Webhook selhal po 3 pokusech, guid %s, kod %d"
+                args: ['hive_guid.c_str()', 'id(webhook_code)']
+
+text_sensor:
+  - platform: wifi_info
+    ip_address:
+      name: "IP"
+    ssid:
+      name: "SSID"
+  - platform: template
+    id: last_tx_sensor
+    name: "Posledni odeslani"
+    icon: mdi:clock-check-outline
+    update_interval: never
+
+sensor:
+  - platform: wifi_signal
+    name: "WiFi signal"
+    update_interval: 60s

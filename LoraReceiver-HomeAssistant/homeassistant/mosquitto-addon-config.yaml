@@ -1,0 +1,38 @@
+# =============================================================================
+# Home Assistant – Mosquitto broker add-on
+# =============================================================================
+# Kam vložit:
+#   Nastavení → Doplňky → Mosquitto broker → Konfigurace
+#   (vložte obsah sekce logins, případně celý soubor dle verze add-onu)
+#
+# Po uložení: Restart add-onu
+# Pak: Nastavení → Zařízení a služby → MQTT → znovu nakonfigurovat s heslem
+# =============================================================================
+
+logins:
+  - username: beehive
+    password: "ZMENTE_NA_SILNE_HESLO"
+
+# Po přidání logins je anonymní přístup vypnutý (doporučeno – port 1883 je na internetu)
+
+require_certificate: false
+
+customize:
+  active: false
+  folder: mosquitto
+
+# -----------------------------------------------------------------------------
+# Volitelné – vlastní mosquitto.conf (jen pokud add-on podporuje customize.active: true)
+# Otevře naslouchání na všech rozhraních (pro port forwarding 1883 → HA)
+# -----------------------------------------------------------------------------
+# customize:
+#   active: true
+#   folder: mosquitto
+#
+# Soubor: /share/mosquitto/mosquitto.conf (v add-onu „Otevřít složku“)
+#
+# listener 1883
+# allow_anonymous false
+# password_file /etc/mosquitto/passwd
+# persistence true
+# persistence_location /data/

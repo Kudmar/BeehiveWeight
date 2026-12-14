@@ -1,0 +1,98 @@
+# Úl 1: kalibrace z Blynk (13. 12. 2026) a přepočet váhy z ADC.
+# Vzorec (LoraReciever05-oldBlynk):
+#   weight0 = (adc0 - offset0) / cal0
+#   weight1 = (adc1 - offset1) / cal1
+#   weight  = weight0 + weight1
+#
+# Do configuration.yaml:
+#   homeassistant:
+#     packages: !include_dir_named packages
+# a tento soubor do /config/packages/beehive_ul1.yaml, pak restart HA.
+
+input_number:
+  ul1_offset0:
+    name: Ul 1 offset 0
+    min: -2000
+    max: 5000
+    step: 0.001
+    mode: box
+    initial: 460.01
+  ul1_offset1:
+    name: Ul 1 offset 1
+    min: -2000
+    max: 5000
+    step: 0.001
+    mode: box
+    initial: 436.299
+  ul1_cal0:
+    name: Ul 1 cal 0
+    min: 0.001
+    max: 1000
+    step: 0.001
+    mode: box
+    initial: 29.46
+  ul1_cal1:
+    name: Ul 1 cal 1
+    min: 0.001
+    max: 1000
+    step: 0.001
+    mode: box
+    initial: 28.49
+
+template:
+  - sensor:
+      - name: "Ul 1 váha 0"
+        unique_id: ul1_weight0
+        unit_of_measurement: kg
+        device_class: weight
+        state_class: measurement
+        availability: >
+          {{ states('input_number.ul1_adc0') | is_number
+             and states('input_number.ul1_offset0') | is_number
+             and (states('input_number.ul1_cal0') | float(0)) != 0 }}
+        state: >
+          {{ ((states('input_number.ul1_adc0') | float(0)
+              - states('input_number.ul1_offset0') | float(0))
+             / states('input_number.ul1_cal0') | float(1)) | round(3) }}
+
+      - name: "Ul 1 váha 1"
+        unique_id: ul1_weight1
+        unit_of_measurement: kg
+        device_class: weight
+        state_class: measurement
+        availability: >
+          {{ states('input_number.ul1_adc1') | is_number
+             and states('input_number.ul1_offset1') | is_number
+             and (states('input_number.ul1_cal1') | float(0)) != 0 }}
+        state: >
+          {{ ((states('input_number.ul1_adc1') | float(0)
+              - states('input_number.ul1_offset1') | float(0))
+             / states('input_number.ul1_cal1') | float(1)) | round(3) }}
+
+      - name: "Ul 1 váha"
+        unique_id: ul1_weight
+        unit_of_measurement: kg
+        device_class: weight
+        state_class: measurement
+        availability: >
+          {{ states('sensor.ul1_vaha_0') | is_number
+             and states('sensor.ul1_vaha_1') | is_number }}
+        state: >
+          {{ (states('sensor.ul1_vaha_0') | float(0)
+             + states('sensor.ul1_vaha_1') | float(0)) | round(3) }}
+
+      - name: "Ul 1 napětí"
+        unique_id: ul1_voltage_sensor
+        unit_of_measurement: V
+        device_class: voltage
+        state_class: measurement
+        availability: "{{ states('input_number.ul1_voltage') | is_number }}"
+        state: "{{ states('input_number.ul1_voltage') | float(0) }}"
+
+      - name: "Ul 1 teplota 0"
+        unique_id: ul1_temp0_sensor
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        availability: "{{ states('input_number.ul1_temp0') | is_number }}"
+        state: "{{ states('input_number.ul1_temp0') | float(0) }}"
