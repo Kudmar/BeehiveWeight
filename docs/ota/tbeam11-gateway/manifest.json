@@ -1,11 +1,11 @@
 {
   "name": "T-Beam1.1 Gateway",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "builds": [
     {
       "chipFamily": "ESP32",
       "ota": {
-        "md5": "62bbb8269094ba6c007cad6d3a60cd9a",
+        "md5": "9ea85a71f3f62be0abdf889d6bf6bc45",
         "path": "firmware.ota.bin"
       }
     }
