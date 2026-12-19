@@ -166,7 +166,7 @@ weight  = weight0 + weight1
 
 Kontrola: CH0 883.856 a CH1 920.061 → váha 31.367 kg (na Blynk W0-WEIGHT 31.37).
 
-YAML: `LoraReceiver-HomeAssistant/homeassistant/packages/beehive_ul1.yaml`, graf `homeassistant/dashboards/beehive.yaml`.
+YAML: `LoraReceiver-HomeAssistant/homeassistant/packages/beehive_ul1.yaml`, graf `homeassistant/dashboards/beehive.yaml`. Živý dashboard a import historie popisuje `HA-RPI.md`.
 
 ### Zpracování ADC (referenční logika)
 
@@ -273,7 +273,7 @@ Vzor automatizace: `LoraReceiver-HomeAssistant/homeassistant/webhook-automation.
 | `LoraReceiver-HomeAssistant/` | reference | Arduino: LoRa → Nabu Casa webhook |
 | `MqttConnectionTest/` | nepoužívat | Starý test MQTT, není součást cíle |
 | `PROJECT.md` | aktivní | Tato specifikace |
-| `HA-RPI.md` | aktivní | Přístup na Pi (worker `raspberry-pi`) a stav webhooku |
+| `HA-RPI.md` | aktivní | Přístup na Pi, stav HA, graf BeeHive a import historie z Blynk |
 
 ---
 
@@ -307,10 +307,12 @@ Ověření formátu: Serial monitor gateway, nebo poslouchání webhooku v HA (N
 ## Historie / kontext
 
 - Původně: LoRa → **Blynk Legacy** (lokální `192.168.0.107:8080` / externí `81.200.61.57:8080`).
-- Fáze 1: stejná data → **Home Assistant**.
+- Živá data teď chodí webhookem do **Home Assistant** na `192.168.0.117`.
+- Stará historie úlu 1 zůstává na Blynk Pi `192.168.0.107` (`/home/pi/Blynk/data/martin.kudrle@gmail.com/`, zařízení `677590427-0`). Do recorderu HA je naimportovaná od 13. 4. 2023. Podrobnosti, piny a `recorder.auto_purge: false` jsou v `HA-RPI.md`.
 - MQTT (lokální i cloud) bylo zvažováno a **zavrhnuto**.
 - Transport: **Nabu Casa webhook**. Váha a kalibrace jsou v HA.
 - Platforma firmware: **ESPHome**.
+- Graf BeeHive: rozsahy `1d` `3d` `1w` `1M` `3M` `6M` `1Y` a porovnání let od 2023.
 
 ---
 

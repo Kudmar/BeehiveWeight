@@ -2,6 +2,37 @@
 
 Poznámka pro další session. Specifikace gateway je v `PROJECT.md`. Tahle stránka je jen o tom, jak se sahá na Pi a co je na instanci hotové.
 
+## 18. 12. 2026: formát z úlu a test na stole
+
+Živý vysílač u úlu neposílá `GUID = 1;ADC0 …`. Blynk skládá řádek v terminálu až po příjmu. Ve vzduchu je věta dlouhá 40–60 znaků:
+
+```text
+789e723f842d;883510;920600;0.25;0.25;3.77
+```
+
+| Pole | Význam |
+|------|--------|
+| `789e723f842d` | úl 1 (v HA `guid` 1) |
+| `0C205662215B` | úl 2 |
+| další dvě čísla | ADC0 a ADC1, v HA se dělí 1000 (883.51 a 920.60) |
+| další tři čísla | temp0, temp1, napětí |
+| RSSI, SNR | ve větě nejsou; doplní je rádio přijímače |
+
+Parser je v `esphome/include/lora_message.h` a v `C:\esphome\config\include\lora_message.h`. Starý popisný formát `GUID = …` parser bere dál.
+
+| Deska | Stav 18. 12. večer |
+|-------|--------------------|
+| T-Beam s OLED, COM4, `beehive-gateway-oled.yaml` | nahraný produkční FW s tímto parserem |
+| XIAO ESP32S3 + Wio-SX1262, COM8, `beehive-xiao-sx1262-tx.yaml` | vysílá stejný tvar, čísla jsou zkušební a mění se po 10 s |
+| T-Beam 1.1 bez OLED, COM7 | parser v YAML je stejný, na desku se 18. 12. nenahrával |
+| `beehive-gateway-oled-rx-test.yaml` | jen počítadlo na OLED, webhook neposílá; na COM4 není |
+
+Na stole prošlo: XIAO → OLED gateway → hotspot v telefonu → Nabu Casa → HA. `ul1_temp0` se mění jednou za rámec. `ul1_vaha` dvakrát ve stejné sekundě, protože automatizace **Ul 1 prepocet vahy** běží zvlášť po zápisu ADC0 a ADC1. Gateway rámec neposílá dvakrát.
+
+U úlu má OLED gateway chytit větu z Arduina. Čas `TX` na displeji se změní až po úspěšném webhooku. Bez hotspotu bere gateway `Suez1`. XIAO u úlu zároveň s Arduinem by do HA míchal dvě váhy.
+
+18. 12. 2026 večer: test přímo u úlu dopadl. OLED gateway přijala větu z Arduina a data došla do HA.
+
 ## Přístup
 
 Home Assistant běží v **Dockeru na Raspberry Pi**. LAN adresa instance je `http://192.168.0.117:8123`. Uživatel v UI je Martin (admin).
@@ -18,7 +49,7 @@ Tenhle chat běží na Windows (`DESKTOP-3EJ808M`, `192.168.0.231`). Worker `ras
 
 Z Windows na HA jde HTTP na port `8123` (webhook). Úprava databáze, restart kontejneru a update systému jdou přes worker na Pi.
 
-`PROJECT.md` ještě uvádí `192.168.0.107`. To je původní Blynk. Živý Home Assistant je **`192.168.0.117`**.
+Původní Blynk Legacy běží na **`192.168.0.107`**. Živý Home Assistant je **`192.168.0.117`**.
 
 ### Nabu Casa (vzdálené UI)
 
@@ -53,27 +84,47 @@ HA config na Pi: `/home/pi/HomeAssistant/config` (Docker kontejner `homeassistan
 
 Kiosk na BeeHive (`kiosk_mode.user_settings` pro `JIRKA` / `jirka`): skrytý sidebar, výchozí cesta `/dashboard-beehive/graf`. HA neschová přímé URL jiných dashboardů (např. `/dashboard-incubator`).
 
-### Dashboard BeeHive (13. 12. 2026)
+### Dashboard BeeHive (19. 12. 2026)
 
-Záložky **GRAF** a **SETUP**.
+Záložky **graf** a **setup**.
 
-GRAF: tlačítka `6h 1d 3d 1w 1M 3M 1Y` (`input_select.ul1_graf_span`), ApexCharts — Hmotnost, Teplota 0, Napětí, společná osa X, tři osy Y.
+| Přístup | URL |
+|---------|-----|
+| LAN graf | `http://192.168.0.117:8123/dashboard-beehive/graf` |
+| Remote graf | `https://4jad9btzrmemcbzdpumgkpbtqgv2r3cp.ui.nabu.casa/dashboard-beehive/graf` |
+| LAN setup | `http://192.168.0.117:8123/dashboard-beehive/setup` |
+| Remote setup | `https://4jad9btzrmemcbzdpumgkpbtqgv2r3cp.ui.nabu.casa/dashboard-beehive/setup` |
 
-SETUP: hodnoty úlu, kalibrace, posuvníky os Y.
+GRAF kreslí vlastní karta `/home/pi/HomeAssistant/config/www/beehive-span-card.js`. Lovelace resource: `/local/beehive-span-card.js?v=15`. Závislost: ApexCharts card v2.2.3.
+
+Rozsah přepíná `input_select.ul1_graf_span`: `1d`, `3d`, `1w`, `1M`, `3M`, `6M`, `1Y`.
+
+| Rozsah | Krok skupiny |
+|--------|----------------|
+| `1d` | 10 min |
+| `3d` | 30 min |
+| `1w` | 1 h |
+| `1M` | 6 h |
+| `3M` | 12 h |
+| `6M` | 1 d |
+| `1Y` | 1 d |
+
+Série: **Hmotnost** (kg, 1 desetinné místo), **Teplota 0** (°C), **Napětí** (V). Společná osa X, tři osy Y. Levá osa kg je bez nadpisu a přisunutá doleva. Vpravo zůstávají °C a V.
+
+Tlačítka předchozích let od 2023 kreslí stejné období posunuté o rok, čárkovaně, do stejné osy X. Legenda má jednu položku na veličinu. Vypnutá veličina zůstane vypnutá i po zapnutí minulých let. Historické čáry se v legendě neukazují zvlášť.
+
+Osy mají režim včetně offsetu: minimum grafu minus offset, maximum grafu plus offset.
 
 | Entity | Účel |
 |--------|------|
-| `input_number.ul1_osa_kg_min` / `_max` | osa kg |
-| `input_number.ul1_osa_t0_min` / `_max` | osa °C |
-| `input_number.ul1_osa_v_min` / `_max` | osa V |
+| `input_select.ul1_osa_kg_typ` / `_t0_typ` / `_v_typ` | režim osy kg / °C / V |
+| `input_number.ul1_osa_kg_offset` / `_min` / `_max` | osa kg |
+| `input_number.ul1_osa_t0_offset` / `_min` / `_max` | osa °C |
+| `input_number.ul1_osa_v_offset` / `_min` / `_max` | osa V |
 
-Frontend karty v `/config/www/community/`:
+SETUP: hodnoty úlu, kalibrace, osy Y.
 
-- `apexcharts-card/apexcharts-card.js` (v2.2.3)
-- `config-template-card/config-template-card.js` (posuvníky → osy)
-- `mini-graph-card`, `kiosk-mode` (už byly)
-
-Lovelace resource: `/local/community/apexcharts-card/apexcharts-card.js?v=2.2.3` a `/local/community/config-template-card/config-template-card.js?v=1`.
+ApexCharts card zůstává v `/config/www/community/apexcharts-card/` (v2.2.3), resource `/local/community/apexcharts-card/apexcharts-card.js?v=2.2.3`.
 
 ## Webhook (fáze 1)
 
@@ -173,11 +224,61 @@ Nasazeno v živém HA 13. 12. 2026 (dashboard **BeeHive**):
 
 - helpery `input_number.ul1_offset0/1`, `ul1_cal0/1` s hodnotami z Blynk
 - `input_number.ul1_vaha`, `ul1_vaha0`, `ul1_vaha1` (automatizace **Ul 1 prepocet vahy**)
-- GRAF / SETUP, ApexCharts, posuvníky os Y, uživatel JIRKA, Nabu Casa remote UI — viz sekce výše
+- GRAF / SETUP, vlastní karta rozsahu, osy Y, uživatel JIRKA, Nabu Casa remote UI — viz sekce výše
 
 SSH na účet `pi` z Windows bez klíče neprošel; změny šly přes HA UI API a Raspberry Pi Connect. Testovací ADC z resetu gateway (např. 30 / 77) dá zápornou váhu, dokud nepřijde reálné LoRa (~880 / ~920).
 
-## Historie
+## Historie z Blynk Legacy (19. 12. 2026)
+
+Živá data dál chodí webhookem do Home Assistantu na `192.168.0.117`. Blynk na `192.168.0.107` je zdroj staré historie.
+
+### Kde jsou původní data
+
+Původní historie je na lokálním Blynk Legacy serveru.
+
+| Položka | Hodnota |
+|---------|---------|
+| Host | `192.168.0.107` |
+| SSH uživatel | `pi` |
+| Složka | `/home/pi/Blynk/data/martin.kudrle@gmail.com/` |
+| Zařízení úlu | `677590427-0` |
+| Soubory | `history_677590427-0_v{pin}_{minute,hourly,daily}.bin` |
+
+Piny zařízení `677590427-0`:
+
+| Pin | Význam | Entita v HA |
+|-----|--------|-------------|
+| `v0` | hmotnost | `input_number.ul1_vaha` |
+| `v1` | teplota 0 | `input_number.ul1_temp0` |
+| `v3` | napětí | `input_number.ul1_voltage` |
+| `v90` | ADC0 | `input_number.ul1_adc0` |
+| `v91` | ADC1 | `input_number.ul1_adc1` |
+
+Záznam má 16 bajtů, big-endian. Nejdřív IEEE double (hodnota), potom `uint64` timestamp v milisekundách. Python: `struct.unpack(">dQ", chunk)`.
+
+Soubory `minute` jsou krátké klouzavé okno (řádově dny). Dlouhá historie je v `hourly` a `daily`. Při čtení přes SSH se binárka posílá jako `base64 -w0` na vzdáleném Pi a dekóduje se až lokálně. Holé `cat` přes PTY bajty poškodí.
+
+Stav souborů 19. 12. 2026 ráno (Europe/Prague): `minute` naposledy zapsané kolem 08:24, `hourly` kolem 08:00, `daily` kolem 01:00. Blynk server historii dál zapisuje.
+
+### Import do Home Assistant
+
+Historie z Blynku je v `/home/pi/HomeAssistant/config/home-assistant_v2.db` na `192.168.0.117` (Docker kontejner `homeassistant`).
+
+Ověřeno 19. 12. 2026:
+
+| Entita | Stavů | Rozsah |
+|--------|-------|--------|
+| `input_number.ul1_vaha` | 45845 | 2023-04-13 08:00 až 2026-12-19 08:24 |
+| `input_number.ul1_temp0` | 45869 | stejný rozsah |
+| `input_number.ul1_voltage` | 45869 | stejný rozsah |
+| `input_number.ul1_adc0` | 45869 | stejný rozsah |
+| `input_number.ul1_adc1` | 45869 | stejný rozsah |
+
+Záloha před importem: `/home/pi/HomeAssistant/config/home-assistant_v2.db.bak-before-blynk-20261219`.
+
+V `configuration.yaml` je `recorder.auto_purge: false`. Výchozí purge po 10 dnech dřív smazal naimportovanou historii. Tohle nastavení musí zůstat, jinak data starší než 10 dní zase zmizí.
+
+## Historie webhooku v HA
 
 12. 12. 2026 lokální POST v 15:39 zapsal první reálné hodnoty (adc0 1383.18, adc1 1395.65, teploty 22.8, napětí 3.9, rssi −90, snr 10). Předtím byly helpery ve stavu `0.0`.
 
