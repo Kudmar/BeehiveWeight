@@ -15,6 +15,7 @@
 #include <SPI.h>
 #include <LoRa.h>
 #include "board_def.h"
+#include "config.h"
 #include <WiFi.h>
 #include <WiFiClient.h>
 #include <BlynkSimpleEsp32.h>
@@ -34,13 +35,13 @@ NTPClient timeClient(ntpUDP, 7200);
 
 WiFiManager wm;
 
-// Your WiFi credentials.
+// WiFi a Blynk udaje jsou v config.h (mimo git).
 // Set password to "" for open networks.
-char auth[] = "***REMOVED***";
-char ssid[] = "dlink-07BC";
-char pass[] = "***REMOVED***";
-char ssid1[] = "Suez1";
-char pass1[] = "***REMOVED***";
+char auth[] = BLYNK_AUTH;
+char ssid[] = WIFI_SSID_HOME;
+char pass[] = WIFI_PASS_HOME;
+char ssid1[] = WIFI_SSID_AWAY;
+char pass1[] = WIFI_PASS_AWAY;
 
 BlynkTimer timer;
 

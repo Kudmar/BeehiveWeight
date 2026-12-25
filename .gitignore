@@ -30,6 +30,7 @@ esphome/ota/dist/
 # Arduino / legacy — hesla a cloudhook URL
 LoraReceiver-HomeAssistant/config.h
 MqttConnectionTest/config.h
+LoraReciever05-oldBlynk/config.h
 LoraReciever05-oldBlynk/**/config.h
 **/secrets.yaml
 **/.env
