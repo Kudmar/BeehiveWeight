@@ -1,0 +1,13 @@
+{
+  "name": "XIAO Gateway",
+  "version": "1.0.3",
+  "builds": [
+    {
+      "chipFamily": "ESP32-S3",
+      "ota": {
+        "md5": "1aecb862e3490cc0c95cbc6ff9788145",
+        "path": "firmware.ota.bin"
+      }
+    }
+  ]
+}
